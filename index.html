@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="description" content="Walk & Rest Timer - editable walk/rest cycles with overtime and local run logs." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Walk & Rest" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>Walk & Rest Timer</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --danger: #dc2626;
+      --border: #e5e7eb;
+      --success: #059669;
+      --tab-bg: #eef2f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 40px;
+    }
+    .app { width: 100%; max-width: 720px; }
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .title-wrap p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+    .install-row { margin-top: 10px; display: flex; align-items: center; gap: 10px; min-height: 32px; flex-wrap: wrap; }
+    .install-status { font-size: 12px; color: #6b7280; }
+    .today-badge {
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      padding: 12px 18px;
+      border-radius: 12px;
+      text-align: center;
+      min-width: 150px;
+    }
+    .today-badge .label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #3b82f6;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .today-badge .count { font-size: 28px; font-weight: 700; line-height: 1; }
+    .today-badge .badge-sub { display:block; margin-top:6px; font-size:11px; color:#60a5fa; font-weight:500; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 6px 16px rgba(0,0,0,0.03);
+      overflow: hidden;
+    }
+    .tabs {
+      display: flex;
+      background: var(--tab-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 6px 0;
+      gap: 4px;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 10px 10px 0 0;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.6); }
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--accent);
+      border-color: var(--border);
+      position: relative;
+      top: 1px;
+    }
+    .tab-panel { display: none; padding: 32px 24px; }
+    .tab-panel.active { display: block; }
+    .timer-panel { text-align: center; padding-top: 40px; padding-bottom: 40px; }
+    .phase-pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      background: #f3f4f6;
+      color: #6b7280;
+      border: 1px solid #e5e7eb;
+    }
+    .phase-pill.walk { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .phase-pill.rest { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .phase-pill.overtime { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .duration-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 0 auto 22px;
+      flex-wrap: wrap;
+    }
+    .duration-label { font-size: 14px; font-weight: 600; color: #374151; }
+    .duration-control { display: flex; align-items: center; gap: 10px; }
+    .duration-input {
+      width: 90px;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      color: var(--text);
+      background: #fff;
+    }
+    .duration-input:focus { outline: 2px solid #bfdbfe; border-color: #60a5fa; }
+    .duration-input:disabled { background: #f3f4f6; color: #6b7280; cursor: not-allowed; }
+    .duration-hint { font-size: 12px; color: #9ca3af; }
+    .secondary-controls { margin-top: 10px; }
+    .log-right { display: flex; align-items: center; gap: 10px; }
+    .log-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .btn-icon {
+      appearance: none;
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      color: #9ca3af;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .btn-icon:hover { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+    .btn-icon:active { transform: translateY(1px); }
+    .log-tag.walk { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .log-tag.rest { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .timer-display {
+      font-size: 88px;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      margin: 10px 0 12px;
+      color: var(--text);
+      transition: color 0.2s ease;
+    }
+    .timer-display.overtime { color: var(--danger); }
+    .timer-display.done-flash { animation: pulse 1s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    .timer-sub { color: var(--muted); font-size: 14px; margin-bottom: 28px; min-height: 20px; }
+    .controls { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      appearance: none;
+      border: none;
+      padding: 14px 28px;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-width: 140px;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
+    .btn-secondary:hover { background: #e5e7eb; }
+    .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .note { margin-top: 28px; font-size: 13px; color: #9ca3af; }
+    .logs-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .logs-header h2 { margin: 0; font-size: 18px; font-weight: 650; }
+    .logs-header .meta { color: var(--muted); font-size: 13px; }
+    .logs-actions { display: flex; gap: 8px; align-items: center; }
+    .btn-small { padding: 8px 14px; font-size: 13px; min-width: auto; border-radius: 8px; }
+    .btn-danger-soft { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .btn-danger-soft:hover { background: #fee2e2; }
+    .log-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-item:nth-child(even) { background: #fafafa; }
+    .log-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .log-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #f3f4f6;
+      color: #6b7280;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .log-time { font-weight: 550; color: var(--text); }
+    .log-date { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .log-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      white-space: nowrap;
+    }
+    .log-tag.old { background: #f9fafb; color: #6b7280; border-color: #e5e7eb; }
+    .empty-state {
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed #d1d5db;
+      border-radius: 10px;
+      background: #fafafa;
+    }
+    .empty-state .icon { font-size: 32px; margin-bottom: 10px; line-height: 1; }
+    .empty-state p { margin: 0; font-size: 14px; }
+    .footnote { margin-top: 16px; font-size: 12px; color: #9ca3af; }
+    @media (max-width: 600px) {
+      .timer-display { font-size: 64px; }
+      .tab-panel { padding: 24px 16px; }
+      .timer-panel { padding-top: 28px; padding-bottom: 28px; }
+      .header { flex-direction: column; align-items: stretch; }
+      .today-badge { min-width: 0; }
+      .log-item { flex-direction: column; align-items: flex-start; }
+      .log-date { margin-left: 46px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="title-wrap">
+        <h1>Walk &amp; Rest Timer</h1>
+        <p>Run Walk and Rest cycles with an editable countdown. Overtime counts up after zero.</p>
+        <div class="install-row">
+          <button class="btn btn-secondary btn-small" id="installBtn" style="display:none;">Install app</button>
+          <span id="installStatus" class="install-status" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="today-badge" aria-live="polite">
+        <span class="label">Walk runs today</span>
+        <span class="count" id="todayCount">0</span>
+        <span class="badge-sub">1 count = 1 walk cycle</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tabs" role="tablist" aria-label="Timer sections">
+        <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-timer" id="tab-timer" data-tab="timer">Timer</button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-logs" id="tab-logs" data-tab="logs">Run logs</button>
+      </div>
+
+      <div class="tab-panel timer-panel active" role="tabpanel" id="panel-timer" aria-labelledby="tab-timer">
+        <div class="phase-pill" id="phasePill">Ready</div>
+        <div class="timer-display" id="timerDisplay">05:00</div>
+        <div class="timer-sub" id="timerSub">Set the duration and start a Walk cycle.</div>
+
+        <div class="duration-row">
+          <label class="duration-label" for="durationInput">Duration (minutes)</label>
+          <div class="duration-control">
+            <input id="durationInput" class="duration-input" type="number" min="1" max="120" step="1" value="5" />
+            <span class="duration-hint">applies to Walk &amp; Rest</span>
+          </div>
+        </div>
+
+        <div class="controls" id="controls">
+          <button class="btn btn-primary" id="startWalkBtn">Start Walk</button>
+          <button class="btn btn-secondary" id="resetBtn">Reset</button>
+        </div>
+        <div class="controls secondary-controls" id="walkRunningControls" style="display:none;">
+          <button class="btn btn-danger-soft" id="resetWalkBtn">Reset Walk (discard, no count)</button>
+        </div>
+        <div class="controls secondary-controls" id="secondaryControls" style="display:none;">
+          <button class="btn btn-primary" id="startRestBtn">Start Rest</button>
+          <button class="btn btn-secondary" id="skipRestBtn">Skip Rest &amp; Finish</button>
+          <button class="btn btn-danger-soft" id="resetWalkDoneBtn">Reset Walk (discard, no count)</button>
+        </div>
+        <div class="controls secondary-controls" id="restControls" style="display:none;">
+          <button class="btn btn-secondary" id="endCycleBtn">End Cycle</button>
+        </div>
+
+        <p class="note">A full cycle is <strong>Walk + Rest</strong> (2 rounds). Walk is mandatory and counts as 1 run. Rest is optional and can be skipped. When time reaches zero, an alert sound plays and the timer continues into overtime (negative count).</p>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="panel-logs" aria-labelledby="tab-logs">
+        <div class="logs-header">
+          <div>
+            <h2>Run history</h2>
+            <div class="meta" id="logsMeta">Chronological order (oldest first)</div>
+          </div>
+          <div class="logs-actions">
+            <button class="btn btn-secondary btn-small" id="refreshLogsBtn" title="Reload logs">Refresh</button>
+            <button class="btn btn-danger-soft btn-small" id="clearLogsBtn" title="Delete all logs">Clear all</button>
+          </div>
+        </div>
+        <div id="logsContainer">
+          <div class="empty-state">
+            <div class="icon">&#128337;</div>
+            <p>No runs logged yet. Start a Walk cycle to record your first run.</p>
+          </div>
+        </div>
+        <p class="footnote">Logs are stored locally in this browser using IndexedDB. "Walk" runs count toward the daily total. Individual logs can be deleted.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Utilities ----------
+    const DEFAULT_DURATION_MIN = 5;
+    const DB_NAME = 'fiveMinTimerDB';
+    const DB_VERSION = 1;
+    const STORE = 'runs';
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function formatDuration(ms) {
+      const totalSeconds = Math.floor(Math.abs(ms) / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      const sign = ms < 0 ? '-' : '';
+      return sign + pad(minutes) + ':' + pad(seconds);
+    }
+
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      return d.toLocaleString(undefined, {
+        year: 'numeric', month: 'short', day: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+
+    function formatTimeOnly(ts) {
+      const d = new Date(ts);
+      return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function startOfTodayMs() {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      return d.getTime();
+    }
+
+    function endOfTodayMs() {
+      const d = new Date();
+      d.setHours(23, 59, 59, 999);
+      return d.getTime();
+    }
+
+    function isToday(ts) {
+      const d = new Date(ts);
+      const now = new Date();
+      return d.getFullYear() === now.getFullYear() &&
+             d.getMonth() === now.getMonth() &&
+             d.getDate() === now.getDate();
+    }
+
+    function getDurationMs() {
+      const input = document.getElementById('durationInput');
+      let mins = parseFloat(input.value);
+      if (!isFinite(mins) || mins <= 0) mins = DEFAULT_DURATION_MIN;
+      mins = Math.min(120, Math.max(1, mins));
+      return Math.round(mins * 60 * 1000);
+    }
+
+    function getDurationMinutes() {
+      return Math.round(getDurationMs() / 60000);
+    }
+
+    function syncDurationInput() {
+      const input = document.getElementById('durationInput');
+      let mins = parseFloat(input.value);
+      if (!isFinite(mins) || mins <= 0) mins = DEFAULT_DURATION_MIN;
+      mins = Math.min(120, Math.max(1, Math.round(mins)));
+      input.value = String(mins);
+      return mins;
+    }
+
+    // ---------- IndexedDB ----------
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          let store;
+          if (!db.objectStoreNames.contains(STORE)) {
+            store = db.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+            store.createIndex('startedAt', 'startedAt', { unique: false });
+          } else {
+            store = req.transaction.objectStore(STORE);
+          }
+          if (!store.indexNames.contains('startedAt')) {
+            store.createIndex('startedAt', 'startedAt', { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function addRunLog(entry) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        const req = tx.objectStore(STORE).add(entry);
+        req.onsuccess = () => {};
+        tx.oncomplete = () => { const id = req.result; db.close(); resolve(id); };
+        tx.onerror = () => { const err = tx.error; db.close(); reject(err); };
+      });
+    }
+
+    async function deleteRunLog(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(id);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { const err = tx.error; db.close(); reject(err); };
+      });
+    }
+
+    async function getAllRuns() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readonly');
+        const store = tx.objectStore(STORE);
+        const index = store.index('startedAt');
+        const req = index.getAll();
+        req.onsuccess = () => { db.close(); resolve(req.result || []); };
+        req.onerror = () => { const err = req.error; db.close(); reject(err); };
+      });
+    }
+
+    async function clearAllRuns() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).clear();
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { const err = tx.error; db.close(); reject(err); };
+      });
+    }
+
+    function isCountedRun(run) {
+      // Backward compat: older logs had no phase; treat them as Walk (counted).
+      return (run.phase || 'walk') === 'walk';
+    }
+
+    // ---------- Audio ----------
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playAlertSound() {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+      master.connect(ctx.destination);
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(0.6, now + 0.02);
+      master.gain.setValueAtTime(0.6, now + 1.6);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
+
+      const pattern = [
+        { t: 0.00, f: 880,  d: 0.18 },
+        { t: 0.22, f: 988,  d: 0.18 },
+        { t: 0.44, f: 1175, d: 0.22 },
+        { t: 0.78, f: 880,  d: 0.18 },
+        { t: 1.00, f: 988,  d: 0.18 },
+        { t: 1.22, f: 1175, d: 0.30 }
+      ];
+
+      pattern.forEach(p => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(p.f, now + p.t);
+        gain.gain.setValueAtTime(0.0001, now + p.t);
+        gain.gain.exponentialRampToValueAtTime(1.0, now + p.t + 0.01);
+        gain.gain.setValueAtTime(1.0, now + p.t + p.d - 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + p.t + p.d);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(now + p.t);
+        osc.stop(now + p.t + p.d + 0.02);
+      });
+    }
+
+    // ---------- Timer state ----------
+    let timerInterval = null;
+    let targetEndMs = null;
+    let phase = 'idle'; // 'idle' | 'walk' | 'walk_done' | 'rest' | 'rest_done'
+    let overtimeAlerted = false;
+    let currentRunStartedAt = null;
+    let currentDurationMs = DEFAULT_DURATION_MIN * 60 * 1000;
+    let currentRunLogId = null; // id of the log entry for the active phase (used to undo walk)
+
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerSub = document.getElementById('timerSub');
+    const phasePill = document.getElementById('phasePill');
+    const todayCountEl = document.getElementById('todayCount');
+    const startWalkBtn = document.getElementById('startWalkBtn');
+    const startRestBtn = document.getElementById('startRestBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const skipRestBtn = document.getElementById('skipRestBtn');
+    const endCycleBtn = document.getElementById('endCycleBtn');
+    const resetWalkBtn = document.getElementById('resetWalkBtn');
+    const resetWalkDoneBtn = document.getElementById('resetWalkDoneBtn');
+    const durationInput = document.getElementById('durationInput');
+    const secondaryControls = document.getElementById('secondaryControls');
+    const restControls = document.getElementById('restControls');
+    const walkRunningControls = document.getElementById('walkRunningControls');
+
+    function setPhasePill(text, cls) {
+      phasePill.textContent = text;
+      phasePill.className = 'phase-pill' + (cls ? ' ' + cls : '');
+    }
+
+    function showControls(state) {
+      // state: 'idle' | 'walk' | 'walk_done' | 'rest' | 'rest_done'
+      startWalkBtn.style.display = (state === 'idle' || state === 'rest_done') ? '' : 'none';
+      resetBtn.style.display = (state === 'idle' || state === 'rest_done') ? '' : 'none';
+      walkRunningControls.style.display = (state === 'walk') ? 'flex' : 'none';
+      secondaryControls.style.display = (state === 'walk_done') ? 'flex' : 'none';
+      restControls.style.display = (state === 'rest') ? 'flex' : 'none';
+
+      if (state === 'rest_done') {
+        startWalkBtn.textContent = 'Start New Walk Cycle';
+      } else {
+        startWalkBtn.textContent = 'Start Walk';
+      }
+    }
+
+    function setDurationEnabled(enabled) {
+      durationInput.disabled = !enabled;
+    }
+
+    function renderIdle() {
+      const mins = syncDurationInput();
+      const ms = mins * 60 * 1000;
+      timerDisplay.textContent = formatDuration(ms);
+      timerDisplay.classList.remove('overtime', 'done-flash');
+      timerSub.textContent = 'Set the duration and start a Walk cycle.';
+      setPhasePill('Ready', '');
+      showControls('idle');
+      setDurationEnabled(true);
+    }
+
+    function renderTimer() {
+      if (phase === 'idle') { renderIdle(); return; }
+
+      const now = Date.now();
+      const remaining = targetEndMs - now;
+      const isWalk = phase === 'walk' || phase === 'walk_done';
+      const isRest = phase === 'rest' || phase === 'rest_done';
+      const label = isWalk ? 'Walk' : 'Rest';
+      const phaseClass = isWalk ? 'walk' : 'rest';
+
+      if (remaining > 0) {
+        timerDisplay.textContent = formatDuration(remaining);
+        timerDisplay.classList.remove('overtime', 'done-flash');
+        timerSub.textContent = label + ' cycle in progress...';
+        setPhasePill(label + ' cycle', phaseClass);
+        showControls(phase);
+        setDurationEnabled(false);
+      } else {
+        const overtimeMs = now - targetEndMs;
+        timerDisplay.textContent = '-' + formatDuration(overtimeMs);
+        timerDisplay.classList.add('overtime', 'done-flash');
+        timerSub.textContent = label + ' time is up. Counting overtime.';
+        setPhasePill(label + ' overtime', 'overtime');
+        // When overtime hits, transition to "done" state so rest/finish controls appear for walk
+        if (phase === 'walk') {
+          phase = 'walk_done';
+          showControls('walk_done');
+          setDurationEnabled(false);
+        } else if (phase === 'rest') {
+          phase = 'rest_done';
+          showControls('rest_done');
+          setDurationEnabled(false);
+        } else {
+          showControls(phase);
+        }
+
+        if (!overtimeAlerted) {
+          overtimeAlerted = true;
+          playAlertSound();
+          setTimeout(() => {
+            try {
+              const msg = isWalk
+                ? 'Walk time is up! The timer is now counting overtime. You can start Rest when ready.'
+                : 'Rest time is up! The timer is now counting overtime.';
+              window.alert(msg);
+            } catch (e) {}
+          }, 150);
+        }
+      }
+    }
+
+    function stopInterval() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    async function logRun(phaseName, durationMs, startedAt) {
+      const entry = {
+        startedAt: startedAt,
+        durationMs: durationMs,
+        phase: phaseName, // 'walk' | 'rest'
+        dateKey: new Date(startedAt).toISOString().slice(0, 10)
+      };
+      return await addRunLog(entry);
+    }
+
+    async function startPhase(phaseName) {
+      // phaseName: 'walk' | 'rest'
+      ensureAudioContext();
+      const mins = syncDurationInput();
+      currentDurationMs = mins * 60 * 1000;
+      const now = Date.now();
+      phase = phaseName;
+      overtimeAlerted = false;
+      targetEndMs = now + currentDurationMs;
+      currentRunStartedAt = now;
+
+      currentRunLogId = null;
+      try {
+        currentRunLogId = await logRun(phaseName, currentDurationMs, currentRunStartedAt);
+      } catch (err) {
+        console.error('Failed to log run:', err);
+        currentRunLogId = null;
+      }
+
+      await refreshTodayCount();
+      await refreshLogs();
+
+      stopInterval();
+      renderTimer();
+      timerInterval = setInterval(renderTimer, 250);
+    }
+
+    async function startWalk() {
+      if (phase === 'walk' || phase === 'rest') return; // running
+      await startPhase('walk');
+    }
+
+    async function startRest() {
+      // Only allowed after walk is done (or walk overtime)
+      if (phase !== 'walk_done') return;
+      await startPhase('rest');
+    }
+
+    function resetToIdle() {
+      stopInterval();
+      phase = 'idle';
+      overtimeAlerted = false;
+      targetEndMs = null;
+      currentRunStartedAt = null;
+      currentRunLogId = null;
+      renderTimer();
+    }
+
+    function skipRestAndFinish() {
+      // Walk was done, user skips rest
+      resetToIdle();
+    }
+
+    function endCycle() {
+      // End rest early (or after rest overtime) and go back to ready
+      resetToIdle();
+    }
+
+    async function resetWalkNoCount() {
+      // Discard the current/just-finished walk: remove its log so it doesn't count.
+      if (phase !== 'walk' && phase !== 'walk_done') return;
+      const idToDelete = currentRunLogId;
+      stopInterval();
+      phase = 'idle';
+      overtimeAlerted = false;
+      targetEndMs = null;
+      currentRunStartedAt = null;
+      currentRunLogId = null;
+
+      if (idToDelete !== null && idToDelete !== undefined) {
+        try {
+          await deleteRunLog(idToDelete);
+        } catch (err) {
+          console.error('Failed to delete walk log during reset:', err);
+          alert('Timer was reset, but the walk log could not be removed. You can delete it from Run logs.');
+        }
+      }
+      await refreshTodayCount();
+      await refreshLogs();
+      renderTimer();
+    }
+
+    // ---------- Logs UI ----------
+    const logsContainer = document.getElementById('logsContainer');
+    const logsMeta = document.getElementById('logsMeta');
+
+    async function refreshTodayCount() {
+      try {
+        const runs = await getAllRuns();
+        const count = runs.filter(r => isToday(r.startedAt) && isCountedRun(r)).length;
+        todayCountEl.textContent = String(count);
+      } catch (err) {
+        console.error('Failed to count today runs:', err);
+        todayCountEl.textContent = '0';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    async function refreshLogs() {
+      let runs = [];
+      try {
+        runs = await getAllRuns();
+      } catch (err) {
+        console.error('Failed to load logs:', err);
+        logsContainer.innerHTML = '<div class="empty-state"><div class="icon">&#9888;</div><p>Could not load logs from IndexedDB.</p></div>';
+        return;
+      }
+
+      runs.sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
+
+      const total = runs.length;
+      const todayWalks = runs.filter(r => isToday(r.startedAt) && isCountedRun(r)).length;
+      const todayTotal = runs.filter(r => isToday(r.startedAt)).length;
+      logsMeta.textContent = 'Chronological order (oldest first) · ' + total + ' total · ' + todayWalks + ' walk today (' + todayTotal + ' entries today)';
+
+      if (runs.length === 0) {
+        logsContainer.innerHTML = '<div class="empty-state"><div class="icon">&#128337;</div><p>No runs logged yet. Start a Walk cycle to record your first run.</p></div>';
+        return;
+      }
+
+      const items = runs.map((run, index) => {
+        const ts = run.startedAt;
+        const dt = formatDateTime(ts);
+        const today = isToday(ts);
+        const phaseName = (run.phase || 'walk') === 'rest' ? 'Rest' : 'Walk';
+        const phaseClass = phaseName.toLowerCase();
+        const mins = run.durationMs ? Math.round(run.durationMs / 60000) : 5;
+        const counted = phaseName === 'Walk';
+        const tag = '<span class="log-tag ' + phaseClass + '">' + phaseName + (counted ? '' : ' (optional)') + '</span>';
+        const todayTag = today ? '<span class="log-tag">Today</span>' : '<span class="log-tag old">Earlier</span>';
+        const id = run.id;
+        const idAttr = (id !== undefined && id !== null) ? String(id) : '';
+        return (
+          '<li class="log-item">' +
+            '<div class="log-left">' +
+              '<span class="log-num">' + (index + 1) + '</span>' +
+              '<div>' +
+                '<div class="log-time">' + escapeHtml(formatTimeOnly(ts)) + ' <span style="color:#9ca3af;font-weight:400;">· ' + mins + ' min</span></div>' +
+                '<div class="log-date">' + escapeHtml(dt) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="log-right">' +
+              tag +
+              todayTag +
+              '<button class="btn-icon delete-log-btn" data-id="' + escapeHtml(idAttr) + '" title="Delete this log" aria-label="Delete log ' + (index + 1) + '">&times;</button>' +
+            '</div>' +
+          '</li>'
+        );
+      }).join('');
+
+      logsContainer.innerHTML = '<ul class="log-list">' + items + '</ul>';
+
+      // Wire delete buttons
+      logsContainer.querySelectorAll('.delete-log-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const raw = btn.getAttribute('data-id');
+          if (raw === '' || raw === null) return;
+          const id = Number(raw);
+          const ok = window.confirm('Delete this log entry?');
+          if (!ok) return;
+          try {
+            await deleteRunLog(id);
+            await refreshTodayCount();
+            await refreshLogs();
+          } catch (err) {
+            console.error('Failed to delete log:', err);
+            alert('Could not delete the log.');
+          }
+        });
+      });
+    }
+
+    // ---------- Tabs & events ----------
+    function setupTabs() {
+      const buttons = Array.from(document.querySelectorAll('.tab-btn[data-tab]'));
+      const panels = {
+        timer: document.getElementById('panel-timer'),
+        logs: document.getElementById('panel-logs')
+      };
+
+      function activate(tabName) {
+        buttons.forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.setAttribute('tabindex', active ? '0' : '-1');
+        });
+        Object.keys(panels).forEach(name => {
+          panels[name].classList.toggle('active', name === tabName);
+        });
+        if (tabName === 'logs') {
+          refreshLogs();
+          refreshTodayCount();
+        }
+      }
+
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => activate(btn.dataset.tab));
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const idx = buttons.indexOf(btn);
+            const next = e.key === 'ArrowRight'
+              ? buttons[(idx + 1) % buttons.length]
+              : buttons[(idx - 1 + buttons.length) % buttons.length];
+            next.focus();
+            activate(next.dataset.tab);
+          }
+        });
+      });
+    }
+
+    function setupControls() {
+      startWalkBtn.addEventListener('click', startWalk);
+      startRestBtn.addEventListener('click', startRest);
+      resetBtn.addEventListener('click', resetToIdle);
+      skipRestBtn.addEventListener('click', skipRestAndFinish);
+      endCycleBtn.addEventListener('click', endCycle);
+      resetWalkBtn.addEventListener('click', resetWalkNoCount);
+      resetWalkDoneBtn.addEventListener('click', resetWalkNoCount);
+
+      durationInput.addEventListener('change', () => {
+        syncDurationInput();
+        if (phase === 'idle') renderIdle();
+      });
+
+      document.getElementById('refreshLogsBtn').addEventListener('click', async () => {
+        await refreshTodayCount();
+        await refreshLogs();
+      });
+
+      document.getElementById('clearLogsBtn').addEventListener('click', async () => {
+        const ok = window.confirm('Clear all run logs? This cannot be undone.');
+        if (!ok) return;
+        try {
+          await clearAllRuns();
+          await refreshTodayCount();
+          await refreshLogs();
+        } catch (err) {
+          console.error('Failed to clear logs:', err);
+          alert('Could not clear logs.');
+        }
+      });
+    }
+
+    function scheduleMidnightRefresh() {
+      const now = new Date();
+      const next = new Date(now);
+      next.setHours(24, 0, 0, 500);
+      const ms = next - now;
+      setTimeout(async () => {
+        await refreshTodayCount();
+        await refreshLogs();
+        scheduleMidnightRefresh();
+      }, ms);
+    }
+
+    // ---------- PWA install ----------
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+    const installStatus = document.getElementById('installStatus');
+
+    function isStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function updateInstallUI() {
+      if (!installBtn) return;
+      if (isStandalone()) {
+        installBtn.style.display = 'none';
+        installStatus.textContent = 'App is installed.';
+        return;
+      }
+      if (deferredInstallPrompt) {
+        installBtn.style.display = '';
+        installStatus.textContent = '';
+      } else {
+        installBtn.style.display = 'none';
+        if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+          installStatus.textContent = 'Install requires HTTPS or localhost.';
+        } else {
+          installStatus.textContent = '';
+        }
+      }
+    }
+
+    function setupPWA() {
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        updateInstallUI();
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        installStatus.textContent = 'App installed.';
+        updateInstallUI();
+      });
+
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          try {
+            await deferredInstallPrompt.userChoice;
+          } catch (e) {}
+          deferredInstallPrompt = null;
+          updateInstallUI();
+        });
+      }
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service worker registration failed:', err);
+        });
+      }
+
+      updateInstallUI();
+    }
+
+    async function init() {
+      setupTabs();
+      setupControls();
+      setupPWA();
+      renderIdle();
+      await refreshTodayCount();
+      await refreshLogs();
+      scheduleMidnightRefresh();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  </script>
+</body>
+</html>
