@@ -271,6 +271,31 @@
     .empty-state .icon { font-size: 32px; margin-bottom: 10px; line-height: 1; }
     .empty-state p { margin: 0; font-size: 14px; }
     .footnote { margin-top: 16px; font-size: 12px; color: #9ca3af; }
+    .alert-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+    .alert-overlay.show { display: flex; }
+    .alert-modal {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border: 1px solid #fecaca;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.18);
+      padding: 24px;
+      text-align: center;
+    }
+    .alert-modal .alert-icon { font-size: 36px; line-height: 1; margin-bottom: 10px; }
+    .alert-modal h3 { margin: 0 0 8px; font-size: 22px; color: #b91c1c; }
+    .alert-modal p { margin: 0 0 18px; color: #4b5563; font-size: 14px; line-height: 1.5; }
+    .alert-modal .btn { min-width: 160px; }
     @media (max-width: 600px) {
       .timer-display { font-size: 64px; }
       .tab-panel { padding: 24px 16px; }
@@ -357,6 +382,15 @@
         </div>
         <p class="footnote">Logs are stored locally in this browser using IndexedDB. "Walk" runs count toward the daily total. Individual logs can be deleted.</p>
       </div>
+    </div>
+  </div>
+
+  <div class="alert-overlay" id="alertOverlay" aria-hidden="true">
+    <div class="alert-modal" role="dialog" aria-modal="true" aria-labelledby="alertTitle" aria-describedby="alertMessage">
+      <div class="alert-icon">&#9200;</div>
+      <h3 id="alertTitle">Time is up</h3>
+      <p id="alertMessage">The timer has finished.</p>
+      <button class="btn btn-primary" id="alertStopBtn">Stop alarm</button>
     </div>
   </div>
 
@@ -503,6 +537,8 @@
 
     // ---------- Audio ----------
     let audioCtx = null;
+    let alarmInterval = null;
+    let alarmActive = false;
 
     function ensureAudioContext() {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -548,6 +584,47 @@
         osc.start(now + p.t);
         osc.stop(now + p.t + p.d + 0.02);
       });
+    }
+
+    function showAlertModal(title, message) {
+      const overlay = document.getElementById('alertOverlay');
+      const titleEl = document.getElementById('alertTitle');
+      const msgEl = document.getElementById('alertMessage');
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      overlay.classList.add('show');
+      overlay.setAttribute('aria-hidden', 'false');
+      const stopBtn = document.getElementById('alertStopBtn');
+      stopBtn.focus({ preventScroll: true });
+    }
+
+    function hideAlertModal() {
+      const overlay = document.getElementById('alertOverlay');
+      overlay.classList.remove('show');
+      overlay.setAttribute('aria-hidden', 'true');
+    }
+
+    function startContinuousAlarm(title, message) {
+      if (alarmActive) {
+        showAlertModal(title, message);
+        return;
+      }
+      alarmActive = true;
+      showAlertModal(title, message);
+      playAlertSound();
+      alarmInterval = setInterval(() => {
+        if (!alarmActive) return;
+        playAlertSound();
+      }, 2200);
+    }
+
+    function stopContinuousAlarm() {
+      alarmActive = false;
+      if (alarmInterval) {
+        clearInterval(alarmInterval);
+        alarmInterval = null;
+      }
+      hideAlertModal();
     }
 
     // ---------- Timer state ----------
@@ -631,7 +708,7 @@
         const overtimeMs = now - targetEndMs;
         timerDisplay.textContent = '-' + formatDuration(overtimeMs);
         timerDisplay.classList.add('overtime', 'done-flash');
-        timerSub.textContent = label + ' time is up. Counting overtime.';
+        timerSub.textContent = label + ' time is up. Counting overtime. Stop the alarm to continue.';
         setPhasePill(label + ' overtime', 'overtime');
         // When overtime hits, transition to "done" state so rest/finish controls appear for walk
         if (phase === 'walk') {
@@ -648,15 +725,10 @@
 
         if (!overtimeAlerted) {
           overtimeAlerted = true;
-          playAlertSound();
-          setTimeout(() => {
-            try {
-              const msg = isWalk
-                ? 'Walk time is up! The timer is now counting overtime. You can start Rest when ready.'
-                : 'Rest time is up! The timer is now counting overtime.';
-              window.alert(msg);
-            } catch (e) {}
-          }, 150);
+          const msg = isWalk
+            ? 'Walk time is up. The timer is counting overtime. Stop the alarm, then start Rest when ready.'
+            : 'Rest time is up. The timer is counting overtime. Stop the alarm to continue.';
+          startContinuousAlarm(label + ' time is up', msg);
         }
       }
     }
@@ -680,6 +752,7 @@
 
     async function startPhase(phaseName) {
       // phaseName: 'walk' | 'rest'
+      stopContinuousAlarm();
       ensureAudioContext();
       const mins = syncDurationInput();
       currentDurationMs = mins * 60 * 1000;
@@ -717,6 +790,7 @@
     }
 
     function resetToIdle() {
+      stopContinuousAlarm();
       stopInterval();
       phase = 'idle';
       overtimeAlerted = false;
@@ -739,6 +813,7 @@
     async function resetWalkNoCount() {
       // Discard the current/just-finished walk: remove its log so it doesn't count.
       if (phase !== 'walk' && phase !== 'walk_done') return;
+      stopContinuousAlarm();
       const idToDelete = currentRunLogId;
       stopInterval();
       phase = 'idle';
@@ -906,6 +981,16 @@
       endCycleBtn.addEventListener('click', endCycle);
       resetWalkBtn.addEventListener('click', resetWalkNoCount);
       resetWalkDoneBtn.addEventListener('click', resetWalkNoCount);
+
+      const alertStopBtn = document.getElementById('alertStopBtn');
+      const alertOverlay = document.getElementById('alertOverlay');
+      alertStopBtn.addEventListener('click', stopContinuousAlarm);
+      alertOverlay.addEventListener('click', (e) => {
+        if (e.target === alertOverlay) stopContinuousAlarm();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && alarmActive) stopContinuousAlarm();
+      });
 
       durationInput.addEventListener('change', () => {
         syncDurationInput();

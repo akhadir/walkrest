@@ -1,4 +1,4 @@
-const CACHE_NAME = 'walk-rest-timer-v2';
+const CACHE_NAME = 'walk-rest-timer-v3';
 const ASSETS = [
   './',
   './index.html',
