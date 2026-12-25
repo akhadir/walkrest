@@ -351,6 +351,25 @@
       </div>
     </div>
 
+    <div class="top-stats-row">
+      <div class="reminder-row">
+        <div>
+          <div class="reminder-title">Hourly walk reminder</div>
+          <div class="reminder-status" id="reminderStatus">Off. Turn on to get a reminder every 1 hour (while this page is open).</div>
+        </div>
+        <label class="reminder-toggle">
+          <input type="checkbox" id="reminderToggle" />
+          <span>On</span>
+        </label>
+      </div>
+
+      <div class="today-badge" aria-live="polite">
+        <span class="label">Walk runs today</span>
+        <span class="count" id="todayCount">0</span>
+        <span class="badge-sub">1 count = 1 walk cycle</span>
+      </div>
+    </div>
+
     <div class="card">
       <div class="tabs" role="tablist" aria-label="Timer sections">
         <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-timer" id="tab-timer" data-tab="timer">Timer</button>
@@ -367,25 +386,6 @@
           <div class="duration-control">
             <input id="durationInput" class="duration-input" type="number" min="1" max="120" step="1" value="5" />
             <span class="duration-hint">applies to Walk &amp; Rest</span>
-          </div>
-        </div>
-
-        <div class="top-stats-row">
-          <div class="reminder-row">
-            <div>
-              <div class="reminder-title">Hourly walk reminder</div>
-              <div class="reminder-status" id="reminderStatus">Off. Turn on to get a reminder every 1 hour (while this page is open).</div>
-            </div>
-            <label class="reminder-toggle">
-              <input type="checkbox" id="reminderToggle" />
-              <span>On</span>
-            </label>
-          </div>
-
-          <div class="today-badge" aria-live="polite">
-            <span class="label">Walk runs today</span>
-            <span class="count" id="todayCount">0</span>
-            <span class="badge-sub">1 count = 1 walk cycle</span>
           </div>
         </div>
 
