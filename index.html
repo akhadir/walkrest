@@ -335,11 +335,6 @@
           <span id="installStatus" class="install-status" aria-live="polite"></span>
         </div>
       </div>
-      <div class="today-badge" aria-live="polite">
-        <span class="label">Walk runs today</span>
-        <span class="count" id="todayCount">0</span>
-        <span class="badge-sub">1 count = 1 walk cycle</span>
-      </div>
     </div>
 
     <div class="card">
@@ -370,6 +365,12 @@
             <input type="checkbox" id="reminderToggle" />
             <span>On</span>
           </label>
+        </div>
+
+        <div class="today-badge" aria-live="polite" style="margin: 8px auto 0; max-width: 320px;">
+          <span class="label">Walk runs today</span>
+          <span class="count" id="todayCount">0</span>
+          <span class="badge-sub">1 count = 1 walk cycle</span>
         </div>
 
         <div class="controls" id="controls">
