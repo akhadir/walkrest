@@ -151,6 +151,23 @@
     .duration-input:focus { outline: 2px solid #bfdbfe; border-color: #60a5fa; }
     .duration-input:disabled { background: #f3f4f6; color: #6b7280; cursor: not-allowed; }
     .duration-hint { font-size: 12px; color: #9ca3af; }
+
+    .reminder-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      text-align: left;
+      margin-bottom: 8px;
+    }
+    .reminder-row .reminder-title { font-size: 14px; font-weight: 600; color: #374151; }
+    .reminder-row .reminder-status { font-size: 12px; color: #6b7280; margin-top: 4px; }
+    .reminder-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #374151; user-select: none; }
+    .reminder-toggle input { width: 18px; height: 18px; }
     .secondary-controls { margin-top: 10px; }
     .log-right { display: flex; align-items: center; gap: 10px; }
     .log-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
@@ -342,6 +359,17 @@
             <input id="durationInput" class="duration-input" type="number" min="1" max="120" step="1" value="5" />
             <span class="duration-hint">applies to Walk &amp; Rest</span>
           </div>
+        </div>
+
+        <div class="reminder-row">
+          <div>
+            <div class="reminder-title">Hourly walk reminder</div>
+            <div class="reminder-status" id="reminderStatus">Off. Turn on to get a reminder every 1 hour (while this page is open).</div>
+          </div>
+          <label class="reminder-toggle">
+            <input type="checkbox" id="reminderToggle" />
+            <span>On</span>
+          </label>
         </div>
 
         <div class="controls" id="controls">
@@ -539,6 +567,102 @@
     let audioCtx = null;
     let alarmInterval = null;
     let alarmActive = false;
+
+    // ---------- Hourly reminder (web) ----------
+    const HOURLY_INTERVAL_MS = 60 * 60 * 1000;
+    const REMINDER_KEY = 'walkrest_hourly_reminder_enabled_at';
+    let hourlyReminderTimeout = null;
+    let hourlyReminderEnabled = false;
+
+    function getReminderEnabledAt() {
+      const v = localStorage.getItem(REMINDER_KEY);
+      const n = v ? Number(v) : 0;
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+
+    function setReminderEnabledAt(ts) {
+      if (ts > 0) localStorage.setItem(REMINDER_KEY, String(ts));
+      else localStorage.removeItem(REMINDER_KEY);
+    }
+
+    function updateReminderStatus(nextDueAt) {
+      const el = document.getElementById('reminderStatus');
+      if (!el) return;
+      if (!hourlyReminderEnabled) {
+        el.textContent = 'Off. Turn on to get a reminder every 1 hour (while this page is open).';
+        return;
+      }
+      if (nextDueAt) {
+        el.textContent = 'On. Next reminder around ' + formatTime(nextDueAt) + '. Keep this page open for alerts.';
+      } else {
+        el.textContent = 'On. Reminder runs every 1 hour while this page is open.';
+      }
+    }
+
+    async function ensureNotificationPermission() {
+      if (!('Notification' in window)) return 'unsupported';
+      if (Notification.permission === 'granted') return 'granted';
+      if (Notification.permission === 'denied') return 'denied';
+      try { return await Notification.requestPermission(); } catch (_) { return Notification.permission || 'default'; }
+    }
+
+    function fireHourlyReminder() {
+      ensureAudioContext();
+      playAlertSound();
+      const msg = 'It has been 1 hour since your reminder was enabled. Take a short walk.';
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification('Walk & Rest reminder', { body: msg }); } catch (_) {}
+      }
+      // Also show in-page alert if not already alarming for timer.
+      if (!alarmActive) {
+        startContinuousAlarm('Hourly walk reminder', msg + ' (This reminder repeats every hour while enabled.)');
+      }
+      // schedule next
+      scheduleHourlyReminder(getReminderEnabledAt());
+    }
+
+    function scheduleHourlyReminder(enabledAt) {
+      if (hourlyReminderTimeout) { clearTimeout(hourlyReminderTimeout); hourlyReminderTimeout = null; }
+      if (!hourlyReminderEnabled || !enabledAt) { updateReminderStatus(null); return; }
+      const now = Date.now();
+      const elapsed = Math.max(0, now - enabledAt);
+      const intervals = Math.floor(elapsed / HOURLY_INTERVAL_MS) + 1;
+      const nextDueAt = enabledAt + intervals * HOURLY_INTERVAL_MS;
+      const delay = Math.max(1000, nextDueAt - now);
+      updateReminderStatus(nextDueAt);
+      hourlyReminderTimeout = setTimeout(fireHourlyReminder, delay);
+    }
+
+    async function setHourlyReminderEnabled(enabled) {
+      hourlyReminderEnabled = enabled;
+      if (enabled) {
+        let enabledAt = getReminderEnabledAt();
+        if (!enabledAt) { enabledAt = Date.now(); setReminderEnabledAt(enabledAt); }
+        const perm = await ensureNotificationPermission();
+        if (perm === 'denied' || perm === 'unsupported') {
+          // still works as in-page alarm while open
+        }
+        scheduleHourlyReminder(enabledAt);
+      } else {
+        setReminderEnabledAt(0);
+        if (hourlyReminderTimeout) { clearTimeout(hourlyReminderTimeout); hourlyReminderTimeout = null; }
+        updateReminderStatus(null);
+      }
+      const toggle = document.getElementById('reminderToggle');
+      if (toggle) toggle.checked = hourlyReminderEnabled;
+    }
+
+    function initHourlyReminder() {
+      const toggle = document.getElementById('reminderToggle');
+      const enabledAt = getReminderEnabledAt();
+      hourlyReminderEnabled = enabledAt > 0;
+      if (toggle) {
+        toggle.checked = hourlyReminderEnabled;
+        toggle.addEventListener('change', () => { setHourlyReminderEnabled(toggle.checked); });
+      }
+      if (hourlyReminderEnabled) scheduleHourlyReminder(enabledAt);
+      else updateReminderStatus(null);
+    }
 
     function ensureAudioContext() {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1095,6 +1219,7 @@
       setupTabs();
       setupControls();
       setupPWA();
+      initHourlyReminder();
       renderIdle();
       await refreshTodayCount();
       await refreshLogs();
