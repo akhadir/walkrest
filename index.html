@@ -168,6 +168,15 @@
     .reminder-row .reminder-status { font-size: 12px; color: #6b7280; margin-top: 4px; }
     .reminder-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #374151; user-select: none; }
     .reminder-toggle input { width: 18px; height: 18px; }
+    .top-stats-row {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+    .top-stats-row .reminder-row { flex: 1 1 320px; margin-bottom: 0; }
+    .top-stats-row .today-badge { flex: 0 1 220px; min-width: 160px; margin: 0; max-width: none; }
     .secondary-controls { margin-top: 10px; }
     .log-right { display: flex; align-items: center; gap: 10px; }
     .log-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
@@ -318,6 +327,8 @@
       .tab-panel { padding: 24px 16px; }
       .timer-panel { padding-top: 28px; padding-bottom: 28px; }
       .header { flex-direction: column; align-items: stretch; }
+      .top-stats-row { flex-direction: column; }
+      .top-stats-row .today-badge { min-width: 0; max-width: none; width: 100%; }
       .today-badge { min-width: 0; }
       .log-item { flex-direction: column; align-items: flex-start; }
       .log-date { margin-left: 46px; }
@@ -356,21 +367,23 @@
           </div>
         </div>
 
-        <div class="reminder-row">
-          <div>
-            <div class="reminder-title">Hourly walk reminder</div>
-            <div class="reminder-status" id="reminderStatus">Off. Turn on to get a reminder every 1 hour (while this page is open).</div>
+        <div class="top-stats-row">
+          <div class="reminder-row">
+            <div>
+              <div class="reminder-title">Hourly walk reminder</div>
+              <div class="reminder-status" id="reminderStatus">Off. Turn on to get a reminder every 1 hour (while this page is open).</div>
+            </div>
+            <label class="reminder-toggle">
+              <input type="checkbox" id="reminderToggle" />
+              <span>On</span>
+            </label>
           </div>
-          <label class="reminder-toggle">
-            <input type="checkbox" id="reminderToggle" />
-            <span>On</span>
-          </label>
-        </div>
 
-        <div class="today-badge" aria-live="polite" style="margin: 8px auto 0; max-width: 320px;">
-          <span class="label">Walk runs today</span>
-          <span class="count" id="todayCount">0</span>
-          <span class="badge-sub">1 count = 1 walk cycle</span>
+          <div class="today-badge" aria-live="polite">
+            <span class="label">Walk runs today</span>
+            <span class="count" id="todayCount">0</span>
+            <span class="badge-sub">1 count = 1 walk cycle</span>
+          </div>
         </div>
 
         <div class="controls" id="controls">
