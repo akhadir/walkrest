@@ -327,8 +327,11 @@
       .tab-panel { padding: 24px 16px; }
       .timer-panel { padding-top: 28px; padding-bottom: 28px; }
       .header { flex-direction: column; align-items: stretch; }
-      .top-stats-row { flex-direction: column; }
-      .top-stats-row .today-badge { min-width: 0; max-width: none; width: 100%; }
+      .top-stats-row { flex-direction: row; }
+      .top-stats-row .reminder-row { padding: 10px; gap: 8px; }
+      .top-stats-row .today-badge { min-width: 0; flex: 0 1 160px; padding: 10px 8px; }
+      .top-stats-row .reminder-row .reminder-title { font-size: 13px; }
+      .top-stats-row .reminder-row .reminder-status { font-size: 11px; }
       .today-badge { min-width: 0; }
       .log-item { flex-direction: column; align-items: flex-start; }
       .log-date { margin-left: 46px; }
